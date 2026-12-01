@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/使用说明.md"><b>📖 使用说明</b></a> ·
+  <a href="#使用说明"><b>📖 使用说明</b></a> ·
   <a href="references/quality-gates.md">六道门</a> ·
   <a href="references/motion-language.md">动效语言</a> ·
   <a href="examples/01-hallucination/">完整案例</a>
@@ -28,7 +28,7 @@
 
 给 AI Agent 用的技能包（DSH / Claude Code / Codex 等兼容 Skills 的宿主都能读），也可以当人写的手册。
 
-> 📖 **第一次用请读 [docs/使用说明.md](docs/使用说明.md)** —— 完整工作流、每条命令的参数、20 个报错的排查方法。
+> 📖 **第一次用请直接看下面的 [使用说明](#使用说明)** —— 完整工作流、每条命令的参数、28 个报错的排查方法。
 
 ---
 
@@ -1338,6 +1338,7 @@ Rendered with [HyperFrames](https://github.com/hyperframes/hyperframes).
 
 
 ---
+
 
 
 

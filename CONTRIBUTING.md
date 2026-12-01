@@ -1,4 +1,4 @@
-# 贡献指南
+﻿# 贡献指南
 
 谢谢你看这个仓库。下面是最有用的几种参与方式。
 
@@ -6,7 +6,7 @@
 
 提 issue 之前：
 
-1. 先查 [docs/使用说明.md](../docs/使用说明.md) 的「六、报错速查」
+1. 先查 [README 的「六、报错速查」](../README.md#六报错速查)
 2. 跑一遍 `node scripts/selfcheck.mjs <你的 index.html>`，看是不是已知的坑
 
 提 issue 时请带上：
@@ -70,3 +70,4 @@ docs: 更新 xxx
 ## 许可
 
 提交即同意以 [MIT](../LICENSE) 许可发布。
+
