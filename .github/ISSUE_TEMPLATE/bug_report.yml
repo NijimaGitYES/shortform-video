@@ -1,0 +1,64 @@
+name: bug_report
+description: 报一个问题（渲染不出来、效果不对、脚本报错）
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提之前请先看 [使用说明的报错速查](../../docs/使用说明.md#六报错速查)。
+        如果那里已经写了，issue 可能会被关掉。
+
+  - type: textarea
+    id: symptom
+    attributes:
+      label: 现象
+      description: 你看到了什么？越具体越好
+      placeholder: 跑 lint 之后没有任何输出，等了五分钟还在转
+    validations:
+      required: true
+
+  - type: textarea
+    id: error
+    attributes:
+      label: 完整报错
+      description: 不要截断，整段贴上来。没有报错就写「无报错，只是卡住」
+      render: shell
+
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      description: 操作系统 + Node 版本 + HyperFrames 版本
+      placeholder: Windows 11 / Node v26.13.1 / hyperframes 0.10.6
+    validations:
+      required: true
+
+  - type: dropdown
+    id: stage
+    attributes:
+      label: 卡在哪一步
+      options:
+        - 装环境
+        - lint
+        - snapshot
+        - render
+        - 脚本（probe / contact-sheet / selfcheck）
+        - 不清楚
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: 最小复现
+      description: 能跑出问题的最小 index.html，或者出问题的那几行
+      render: html
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 确认
+      options:
+        - label: 我跑过 scripts/selfcheck.mjs
+        - label: 我查过 docs/使用说明.md 的报错速查

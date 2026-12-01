@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 报错速查
+    url: https://github.com/KKKKhazix/shortform-video/blob/main/docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md
+    about: 28 条已知报错的排查与修复，先看这里
+  - name: 完整使用说明
+    url: https://github.com/KKKKhazix/shortform-video/blob/main/docs/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md
+    about: 从装环境到发布的全流程

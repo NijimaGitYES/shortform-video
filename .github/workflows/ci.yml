@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # 脚本语法检查（零依赖，不需要装包）
+      - name: 检查脚本语法
+        run: |
+          for f in scripts/*.mjs; do
+            echo "→ $f"
+            node --check "$f"
+          done
+
+      # 静态自检：模板和案例都不能踩已知的坑
+      - name: 静态自检模板
+        run: node scripts/selfcheck.mjs templates/starter/index.html
+
+      - name: 静态自检案例
+        run: node scripts/selfcheck.mjs examples/01-hallucination/index.html
+
+      # 文档里不能出现真的密钥
+      - name: 扫描密钥
+        run: |
+          if grep -rInE 'sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}' \
+               --include='*.md' --include='*.mjs' --include='*.html' --include='*.json' --include='*.py' --include='*.ps1' . ; then
+            echo "::error::发现疑似密钥，禁止合入"
+            exit 1
+          fi
+          echo "✓ 没有发现密钥"
+
+      # 不能出现个人绝对路径
+      - name: 扫描个人路径
+        run: |
+          if grep -rInE 'C:\\\\Users\\\\[A-Za-z0-9]+|/Users/[a-z0-9]+/' \
+               --include='*.md' --include='*.mjs' --include='*.html' --include='*.json' . ; then
+            echo "::error::发现个人绝对路径"
+            exit 1
+          fi
+          echo "✓ 没有发现个人路径"

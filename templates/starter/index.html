@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* 字体必须用 @font-face 声明，系统字体不会被接受。
+         把 .ttf/.ttc 放进 assets/fonts/，或跑 scripts/setup-fonts.ps1 从 Windows 复制。 */
+      @font-face { font-family: "Song"; src: url("assets/fonts/SimSun.ttc") format("truetype"); font-weight: 400; font-display: block; }
+      @font-face { font-family: "Song"; src: url("assets/fonts/SimSun.ttc") format("truetype"); font-weight: 700; font-display: block; }
+      @font-face { font-family: "Sans"; src: url("assets/fonts/DengXian-Bold.ttf") format("truetype"); font-weight: 700; font-display: block; }
+
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #05060b; }
+
+      #root {
+        position: relative; width: 100%; height: 100%; overflow: hidden;
+        background: radial-gradient(1500px 900px at 50% 42%, #17110c 0%, #0a0908 58%, #05060b 100%);
+        font-family: "Sans", sans-serif; color: #f4efe4;
+      }
+      #net { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+      #scrim { position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(102deg, rgba(7,4,13,0.88) 0%, rgba(7,4,13,0.55) 30%, rgba(7,4,13,0) 64%); }
+      .vig { position: absolute; inset: 0; pointer-events: none;
+        background: radial-gradient(ellipse at 50% 50%, transparent 38%, rgba(0,0,0,0.84) 100%); }
+
+      .scene { position: absolute; inset: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; }
+
+      /* 前 3 秒：亮、满、大字 */
+      .hook { position: absolute; left: 0; right: 0; bottom: 150px; text-align: center;
+        font-family: "Song", serif; font-size: 96px; line-height: 1.32; color: #fbfdff;
+        text-shadow: 0 10px 60px rgba(0,0,0,0.95); }
+      .hook em { font-style: normal; color: #ff7a68; }
+
+      /* 3 秒后：克制的黑金 */
+      .kicker { font-size: 22px; letter-spacing: 0.42em; color: #7a7468; margin-bottom: 28px; }
+      .h1 { font-family: "Song", serif; font-size: 92px; line-height: 1.4; color: #f2ede2; text-align: center; }
+      .h1 em { font-style: normal; color: #c9a227; }
+      .sub { font-size: 42px; color: #a8b6ca; margin-top: 26px; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main"
+         data-start="0" data-duration="8"
+         data-width="1920" data-height="1080">
+
+      <canvas id="net" width="1920" height="1080"></canvas>
+      <div id="scrim"></div>
+      <div class="vig"></div>
+
+      <!-- 第 1 场：第 0 帧就有内容，不许黑屏 -->
+      <div class="clip scene" id="s1" data-start="0" data-duration="1.6" data-track-index="0">
+        <div class="hook" id="hk1">第一句话，<em>要够硬</em></div>
+      </div>
+
+      <!-- 第 2 场：1 秒一换 -->
+      <div class="clip scene" id="s2" data-start="1.6" data-duration="1.6" data-track-index="0">
+        <div class="hook" id="hk2">第二句话，<br />给一个理由</div>
+      </div>
+
+      <!-- 第 3 场：3.2 秒后进入克制风格 -->
+      <div class="clip scene" id="s3" data-start="3.2" data-duration="4.8" data-track-index="0">
+        <div class="kicker" id="k3">然后</div>
+        <div class="h1" id="h3">进入<em>克制的</em>黑金体系</div>
+        <div class="sub" id="p3">留白从第 3 秒之后才开始</div>
+      </div>
+
+      <!-- 音效（可选）：<audio> 必须写 id，否则静默失效
+      <audio class="clip" id="a01" src="assets/sfx/impact.wav"
+             data-start="0" data-duration="2.12" data-track-index="30"></audio>
+      -->
+    </div>
+
+    <script>
+      const W = 1920, H = 1080;
+      let _s = 20261201;
+      const rnd = () => (_s = (_s * 1664525 + 1013904223) % 4294967296) / 4294967296;
+
+      /* ── 背景粒子：闭式解，任何时刻都能直接算 ── */
+      const cv = document.getElementById("net");
+      const g = cv.getContext("2d");
+      const DOTS = [];
+      for (let i = 0; i < 150; i++) {
+        DOTS.push({ a: rnd() * 6.283, r: 90 + rnd() * 620, h: (rnd() - 0.5) * 60,
+                    sz: 0.8 + rnd() * 1.8, ph: rnd() * 6.283,
+                    w: 30 / Math.pow(90 + rnd() * 620, 0.55) });
+      }
+      const FOCAL = 1500, SCL = 1.4, CX = 960, CY = 500, TILT = 0.42;
+      const CT = Math.cos(TILT), ST = Math.sin(TILT);
+
+      function draw(t) {
+        g.clearRect(0, 0, W, H);
+        g.globalCompositeOperation = "lighter";
+
+        // 核心体积光
+        const cg = g.createRadialGradient(CX, CY, 0, CX, CY, 300);
+        cg.addColorStop(0, "rgba(255,244,222,0.42)");
+        cg.addColorStop(0.28, "rgba(226,110,190,0.12)");
+        cg.addColorStop(1, "rgba(40,40,120,0)");
+        g.fillStyle = cg;
+        g.beginPath(); g.arc(CX, CY, 300, 0, 6.283); g.fill();
+
+        for (const d of DOTS) {
+          const ang = d.a + d.w * t;
+          const px = Math.cos(ang) * d.r, pz = Math.sin(ang) * d.r;
+          const y2 = d.h * CT - pz * ST, z2 = d.h * ST + pz * CT;
+          const sc = FOCAL / (FOCAL + z2);
+          const x = CX + px * sc * SCL, y = CY + y2 * sc * SCL;
+          if (x < -100 || x > W + 100 || y < -100 || y > H + 100) continue;
+          const a = Math.min(1, sc * 1.15) * (0.5 + 0.5 * Math.sin(t * 2.2 + d.ph)) * 0.75;
+          g.fillStyle = `rgba(255,200,240,${(a * 0.15).toFixed(3)})`;
+          g.beginPath(); g.arc(x, y, d.sz * 5, 0, 6.283); g.fill();
+          g.fillStyle = `rgba(240,236,255,${a.toFixed(3)})`;
+          g.beginPath(); g.arc(x, y, d.sz * (0.6 + sc * 0.8), 0, 6.283); g.fill();
+        }
+
+        g.globalCompositeOperation = "source-over";
+      }
+
+      /* ── 时间轴：所有动画都挂在它上面 ── */
+      const tl = gsap.timeline({ paused: true });
+      const clock = { t: 0 };
+      tl.to(clock, { t: 8, duration: 8, ease: "none", onUpdate: () => draw(clock.t) }, 0);
+      draw(0);
+
+      // 第 1 场
+      tl.fromTo("#hk1", { opacity: 0, y: 26, filter: "blur(10px)" },
+        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.42, ease: "power3.out" }, 0.05);
+      tl.to("#s1", { opacity: 0, duration: 0.12 }, 1.5);
+
+      // 第 2 场
+      tl.fromTo("#hk2", { opacity: 0, y: 26, filter: "blur(10px)" },
+        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.42, ease: "power3.out" }, 1.65);
+      tl.to("#s2", { opacity: 0, duration: 0.12 }, 3.1);
+
+      // 第 3 场
+      tl.fromTo("#k3", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 3.25);
+      tl.fromTo("#h3", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, 3.3);
+      tl.fromTo("#p3", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 4.1);
+      tl.to("#h3", { scale: 1.02, duration: 3.2, ease: "none" }, 4.6);
+
+      // 必须注册，否则渲染器报 missing_timeline_registry
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

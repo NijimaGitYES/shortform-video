@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Song"; src: url("assets/fonts/SimSun.ttc") format("truetype"); font-weight: 400; font-display: block; }
+      @font-face { font-family: "Song"; src: url("assets/fonts/SimSun.ttc") format("truetype"); font-weight: 700; font-display: block; }
+      @font-face { font-family: "DengXian"; src: url("assets/fonts/DengXian-Regular.ttf") format("truetype"); font-weight: 400; font-display: block; }
+      @font-face { font-family: "DengXian"; src: url("assets/fonts/DengXian-Bold.ttf") format("truetype"); font-weight: 700; font-display: block; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #08050f; }
+
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden;
+        background:
+          radial-gradient(900px 700px at 16% 78%, rgba(180,50,110,0.22), transparent 70%),
+          radial-gradient(800px 620px at 86% 18%, rgba(255,180,110,0.13), transparent 72%),
+          radial-gradient(1200px 900px at 50% 50%, #140b1e 0%, #0b0714 55%, #08050f 100%);
+        font-family: "DengXian", sans-serif; color: #f2ecf8; }
+
+      #stars { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+      #net { position: absolute; inset: 0; width: 1920px; height: 1080px; pointer-events: none; }
+      #scrim { position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(102deg, rgba(7,4,13,0.90) 0%, rgba(7,4,13,0.72) 20%, rgba(7,4,13,0.34) 42%, rgba(7,4,13,0) 68%); }
+      #flash { position: absolute; inset: 0; pointer-events: none; opacity: 0;
+        background: radial-gradient(closest-side at 50% 50%, #ffffff 0%, rgba(255,240,255,0.85) 30%, rgba(255,200,240,0) 72%); }
+
+      .grain { position: absolute; inset: 0; opacity: 0.30; pointer-events: none;
+        background-image: radial-gradient(rgba(255,255,255,0.07) 0.5px, transparent 0.5px);
+        background-size: 3px 3px; mix-blend-mode: overlay; }
+      .vig { position: absolute; inset: 0; pointer-events: none;
+        background: radial-gradient(ellipse at 50% 50%, transparent 38%, rgba(0,0,0,0.86) 100%); }
+
+      /* ── 固定 HUD ── */
+      #dots { position: absolute; left: 78px; top: 66px; display: flex; align-items: center; gap: 12px; }
+      #dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(240,230,255,0.26); display: block; }
+      #dots i.on { background: #ff8fb0; box-shadow: 0 0 14px rgba(255,120,170,0.9); }
+      #dots u { width: 26px; height: 1px; background: rgba(240,230,255,0.18); display: block; }
+      #pageno { position: absolute; right: 78px; top: 62px; font-size: 24px; letter-spacing: 0.22em; color: rgba(240,230,255,0.42); }
+      #chapt { position: absolute; right: 78px; top: 100px; font-size: 22px; letter-spacing: 0.18em; color: rgba(240,230,255,0.22); }
+
+      /* ── 场景 ── */
+      .scene { position: absolute; inset: 0; }
+      .tag { position: absolute; left: 78px; top: 150px; font-size: 26px; letter-spacing: 0.30em; color: rgba(240,230,255,0.44); }
+      .big { position: absolute; left: 78px; top: 190px; width: 1080px;
+        font-family: "Song", serif; font-size: 82px; line-height: 1.38; letter-spacing: 0.03em; color: #f7f2fd; }
+      .big em { font-style: normal; color: #ff8fb0; }
+      .big b { font-weight: 400; color: #ffd08a; }
+
+      .cap { position: absolute; left: 0; right: 0; bottom: 92px; text-align: center; }
+      .cap .cn { font-family: "Song", serif; font-size: 42px; color: #f0e9f8; letter-spacing: 0.03em; }
+      .cap .en { font-size: 24px; color: rgba(240,230,255,0.38); margin-top: 10px; letter-spacing: 0.02em; }
+      .cap em { font-style: normal; color: #ffd08a; }
+
+      /* ── 图解通用 ── */
+      .diag { position: absolute; right: 90px; top: 150px; width: 880px; height: 720px; }
+      svg { overflow: visible; }
+      .ln { stroke: rgba(240,230,255,0.34); stroke-width: 2.6; fill: none; stroke-linecap: round; }
+      .ln.hot { stroke: #ff8fb0; stroke-width: 3.2; filter: drop-shadow(0 0 14px rgba(255,120,170,0.85)); }
+      .ln.gold { stroke: #ffd08a; filter: drop-shadow(0 0 12px rgba(255,200,120,0.8)); }
+      .nd { fill: #f2ecf8; }
+      .nd.hot { fill: #ff8fb0; filter: drop-shadow(0 0 16px rgba(255,120,170,0.95)); }
+      .lbl { font-family: "DengXian", sans-serif; font-size: 26px; fill: rgba(240,230,255,0.62); }
+      .lbl.big { font-size: 34px; fill: #f2ecf8; }
+      .lbl.hot { fill: #ff8fb0; }
+
+      /* 概率树 */
+      #tree { position: absolute; inset: 0; }
+
+      /* 两根条 */
+      .bwrap { position: absolute; left: 40px; top: 190px; width: 800px; }
+      .brow { margin-bottom: 74px; }
+      .blab { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 18px; }
+      .blab .n { font-size: 30px; color: rgba(240,230,255,0.72); letter-spacing: 0.06em; }
+      .blab .v { font-family: "Song", serif; font-size: 54px; color: #f2ecf8; }
+      .btrack { height: 22px; border-radius: 11px; background: rgba(255,255,255,0.07); overflow: hidden; }
+      .bfill { height: 100%; width: 100%; border-radius: 11px; transform-origin: left center; transform: scaleX(0); }
+      .bfill.a { background: linear-gradient(90deg, #ffd08a, #ffe6bd); box-shadow: 0 0 30px rgba(255,200,120,0.7); }
+      .bfill.b { background: linear-gradient(90deg, #ff8fb0, #ffc0d4); box-shadow: 0 0 30px rgba(255,120,170,0.7); }
+
+      /* 时间轴 */
+      .tl { position: absolute; left: 20px; top: 330px; width: 840px; height: 4px; background: linear-gradient(90deg, rgba(240,230,255,0.55), rgba(240,230,255,0.18)); }
+      .tl .tick { position: absolute; top: -7px; width: 2px; height: 18px; background: rgba(240,230,255,0.35); }
+      .tl .end { position: absolute; right: -4px; top: -13px; width: 4px; height: 30px; background: #ff8fb0; box-shadow: 0 0 22px rgba(255,120,170,0.95); }
+      .tlx { position: absolute; font-size: 24px; color: rgba(240,230,255,0.45); top: 366px; }
+      .broken { position: absolute; left: 860px; top: 322px; width: 90px; height: 20px;
+        background: repeating-linear-gradient(90deg, rgba(255,143,176,0.75) 0 12px, transparent 12px 24px);
+        filter: blur(0.6px); }
+
+      /* 输入框 */
+      .boxwrap { position: absolute; left: 30px; top: 210px; width: 820px; }
+      .inbox { position: relative; border: 2px solid rgba(240,230,255,0.30); border-radius: 10px; padding: 30px 34px; min-height: 340px; }
+      .inbox .fh { font-size: 24px; letter-spacing: 0.24em; color: rgba(240,230,255,0.35); margin-bottom: 22px; }
+      .line { height: 20px; border-radius: 4px; background: rgba(255,143,176,0.42); margin-bottom: 16px; }
+      .need { position: absolute; right: 24px; top: -22px; padding: 8px 20px; border-radius: 6px;
+        background: rgba(255,143,176,0.16); border: 1px solid rgba(255,143,176,0.6);
+        font-size: 28px; color: #ff9dc0; letter-spacing: 0.14em; box-shadow: 0 0 30px rgba(255,120,170,0.3); }
+
+      /* 汇流 */
+      .merge { position: absolute; inset: 0; }
+
+      /* 收束星图 */
+      .hub { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; border-radius: 50%;
+        transform: translate(-50%,-50%); background: #fff6e2;
+        box-shadow: 0 0 60px rgba(255,235,190,1), 0 0 160px rgba(255,200,140,0.85); }
+      .sat { position: absolute; transform: translate(-50%,-50%); text-align: center; }
+      .sat .d { width: 12px; height: 12px; border-radius: 50%; background: #ff9dc0; margin: 0 auto 14px;
+        box-shadow: 0 0 30px rgba(255,120,170,1); }
+      .sat .t { font-size: 30px; color: rgba(248,244,255,0.95); white-space: nowrap; text-shadow: 0 0 24px rgba(0,0,0,0.9); }
+
+      .final { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+        text-align: center; font-family: "Song", serif; font-size: 118px; line-height: 1.4; color: #f7f2fd; }
+      .final em { font-style: normal; color: #ffd08a; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="72" data-width="1920" data-height="1080">
+      <canvas id="stars" width="1920" height="1080"></canvas>
+      <canvas id="net" width="1920" height="1080"></canvas>
+      <div id="flash"></div>
+      <div id="scrim"></div>
+      <div class="grain"></div>
+      <div class="vig"></div>
+
+      <!-- 手绘感滤镜：给线条加有机抖动 -->
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+          <filter id="rough" x="-8%" y="-8%" width="116%" height="116%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="3" seed="17" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+          <filter id="roughBig" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="4" seed="41" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="8" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+      </svg>
+      <div id="dots"><i></i><u></u><i></i><u></u><i></i><u></u><i></i><u></u><i></i></div>
+      <div id="pageno">01 / 06</div>
+      <div id="chapt">AI 为什么会胡说</div>
+
+      <!-- 1 · 钩子 -->
+      <div class="clip scene" id="s1" data-start="0" data-duration="3.2" data-track-index="0">
+        <div class="big" id="h1">为什么 AI 会<br /><em>一本正经地胡说八道？</em></div>
+        <div class="cap"><div class="cn" id="c1">它说错的时候，比说对的时候更自信。</div>
+          <div class="en">It sounds most certain when it's most wrong.</div></div>
+      </div>
+
+      <!-- 2 · 过渡 -->
+      <div class="clip scene" id="s2" data-start="3.2" data-duration="3.4" data-track-index="0">
+        <div class="big" style="top:300px">但它错，<br />是<b>有规律的</b>。</div>
+        <div class="cap"><div class="cn">五个原因，一个都不是随机的。</div>
+          <div class="en">Five reasons. None of them random.</div></div>
+      </div>
+
+      <!-- 3 · 原因一：只猜下一个词 -->
+      <div class="clip scene" id="s3" data-start="6.6" data-duration="9.0" data-track-index="0">
+        <div class="tag" id="t3">第一个原因</div>
+        <div class="big" style="top:200px" id="b3">它只猜<em>下一个词</em></div>
+        <div class="diag" id="d3">
+          <svg width="880" height="720" viewBox="0 0 880 720">
+            <g id="treeG" filter="url(#rough)"></g>
+          </svg>
+        </div>
+        <div class="cap"><div class="cn" id="c3">每一步都合理，连起来就是胡说。</div>
+          <div class="en">Every step is plausible. The chain isn't.</div></div>
+      </div>
+
+      <!-- 4 · 原因二：分不清知道和像知道 -->
+      <div class="clip scene" id="s4" data-start="15.6" data-duration="9.0" data-track-index="0">
+        <div class="tag">第二个原因</div>
+        <div class="big" style="top:200px">它分不清<br /><em>“知道”</em>和<em>“像知道”</em></div>
+        <div class="diag">
+          <div class="bwrap">
+            <div class="brow">
+              <div class="blab"><span class="n">它有多确定</span><span class="v" id="v1">0%</span></div>
+              <div class="btrack"><div class="bfill a" id="f1"></div></div>
+            </div>
+            <div class="brow">
+              <div class="blab"><span class="n">它实际有多对</span><span class="v" id="v2">0%</span></div>
+              <div class="btrack"><div class="bfill b" id="f2"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="cap"><div class="cn">流畅度不等于正确率，但它俩在它脑子里是同一个东西。</div>
+          <div class="en">Fluency and accuracy feel identical to it.</div></div>
+      </div>
+
+      <!-- 5 · 原因三：训练截止 -->
+      <div class="clip scene" id="s5" data-start="24.6" data-duration="9.0" data-track-index="0">
+        <div class="tag">第三个原因</div>
+        <div class="big" style="top:200px">它只知道<br />到<em>某一天</em>为止的事</div>
+        <div class="diag">
+          <svg width="880" height="720" viewBox="0 0 880 720">
+            <g filter="url(#rough)">
+            <line id="tl5" x1="50" y1="340" x2="690" y2="340" stroke="rgba(240,230,255,0.55)" stroke-width="3"
+                  stroke-dasharray="900" stroke-dashoffset="900" />
+            <g id="ticks5" opacity="0">
+              <line x1="50" y1="324" x2="50" y2="356" stroke="rgba(240,230,255,0.30)" stroke-width="2" />
+              <line x1="210" y1="324" x2="210" y2="356" stroke="rgba(240,230,255,0.30)" stroke-width="2" />
+              <line x1="370" y1="324" x2="370" y2="356" stroke="rgba(240,230,255,0.30)" stroke-width="2" />
+              <line x1="530" y1="324" x2="530" y2="356" stroke="rgba(240,230,255,0.30)" stroke-width="2" />
+            </g>
+            <g id="tlabs5" opacity="0">
+              <text class="lbl" x="30" y="398">2022</text>
+              <text class="lbl" x="190" y="398">2023</text>
+              <text class="lbl" x="350" y="398">2024</text>
+              <text id="cutlab" class="lbl hot" x="640" y="398">训练截止</text>
+            </g>
+            <line id="tlend5" x1="690" y1="320" x2="690" y2="360" stroke="#ff8fb0" stroke-width="5" opacity="0" />
+            <line id="brk5" x1="706" y1="340" x2="860" y2="340" stroke="rgba(255,143,176,0.55)" stroke-width="3"
+                  stroke-dasharray="14 12" opacity="0" />
+            </g>
+          </svg>
+        </div>
+        <div class="cap"><div class="cn" id="c5">截止之后的事，它不会说“不知道”，它会接着编。</div>
+          <div class="en">Past that date it doesn't say "I don't know." It continues.</div></div>
+      </div>
+
+      <!-- 6 · 原因四：必须回答 -->
+      <div class="clip scene" id="s6" data-start="33.6" data-duration="9.0" data-track-index="0">
+        <div class="tag">第四个原因</div>
+        <div class="big" style="top:200px">它被训练成<br /><em>必须回答</em></div>
+        <div class="diag">
+          <div class="boxwrap">
+            <div class="inbox">
+              <div class="need">不能留空</div>
+              <div class="fh">请输入你的问题</div>
+              <div id="fakeLines"></div>
+            </div>
+          </div>
+        </div>
+        <div class="cap"><div class="cn">空白是失败，“编一个”是得分。</div>
+          <div class="en">Blank is failure. Making something up is a score.</div></div>
+      </div>
+
+      <!-- 7 · 原因五：没有开关 -->
+      <div class="clip scene" id="s7" data-start="42.6" data-duration="9.0" data-track-index="0">
+        <div class="tag">第五个原因</div>
+        <div class="big" style="top:200px">回忆和编造<br />用的是<em>同一套动作</em></div>
+        <div class="diag">
+          <svg width="880" height="720" viewBox="0 0 880 720">
+            <path class="ln gold" id="pRec" filter="url(#roughBig)" d="M60 240 C 300 240, 420 360, 560 360" />
+            <path class="ln hot"  id="pInv" filter="url(#roughBig)" d="M60 480 C 300 480, 420 360, 560 360" />
+            <circle class="nd" cx="60" cy="240" r="9" />
+            <circle class="nd" cx="60" cy="480" r="9" />
+            <text class="lbl" x="10" y="205">回忆</text>
+            <text class="lbl" x="10" y="525">编造</text>
+            <circle id="gate" cx="560" cy="360" r="34" fill="none" stroke="#ff8fb0" stroke-width="3"
+              style="filter: drop-shadow(0 0 26px rgba(255,120,170,0.9))" />
+            <text class="lbl hot" x="620" y="368">同一个出口</text>
+          </svg>
+        </div>
+        <div class="cap"><div class="cn">你看到的是一句话，它做的是同一个动作。</div>
+          <div class="en">You see one sentence. It performs one action.</div></div>
+      </div>
+
+      <!-- 8 · 收束 -->
+      <div class="clip scene" id="s8" data-start="51.6" data-duration="7.4" data-track-index="0">
+        <div class="diag" style="right:0;left:120px;top:120px;width:1680px;height:760px">
+          <svg width="1680" height="760" viewBox="0 0 1680 760" style="position:absolute;inset:0">
+            <g filter="url(#rough)">
+            <line class="core-ln" x1="840" y1="380" x2="370" y2="167" stroke="rgba(255,143,176,0.42)" stroke-width="2"
+                  stroke-dasharray="600" stroke-dashoffset="600" />
+            <line class="core-ln" x1="840" y1="380" x2="1344" y2="198" stroke="rgba(255,143,176,0.42)" stroke-width="2"
+                  stroke-dasharray="600" stroke-dashoffset="600" />
+            <line class="core-ln" x1="840" y1="380" x2="269" y2="578" stroke="rgba(255,143,176,0.42)" stroke-width="2"
+                  stroke-dasharray="600" stroke-dashoffset="600" />
+            <line class="core-ln" x1="840" y1="380" x2="1411" y2="547" stroke="rgba(255,143,176,0.42)" stroke-width="2"
+                  stroke-dasharray="600" stroke-dashoffset="600" />
+            <line class="core-ln" x1="840" y1="380" x2="840" y2="699" stroke="rgba(255,143,176,0.42)" stroke-width="2"
+                  stroke-dasharray="600" stroke-dashoffset="600" />
+            </g>
+          </svg>
+          <div class="hub" id="hub"></div>
+          <div class="sat" style="left:22%;top:22%"><div class="d"></div><div class="t">只猜下一个词</div></div>
+          <div class="sat" style="left:80%;top:26%"><div class="d"></div><div class="t">分不清知道与像知道</div></div>
+          <div class="sat" style="left:16%;top:76%"><div class="d"></div><div class="t">知识有截止日</div></div>
+          <div class="sat" style="left:84%;top:72%"><div class="d"></div><div class="t">必须回答</div></div>
+          <div class="sat" style="left:50%;top:92%"><div class="d"></div><div class="t">没有回忆/编造的开关</div></div>
+        </div>
+        <div class="cap"><div class="cn">五个原因，指向同一件事。</div>
+          <div class="en">Five reasons. One thing.</div></div>
+      </div>
+
+      <!-- 9 · 金句 -->
+      <div class="clip scene" id="s9" data-start="59.0" data-duration="6.5" data-track-index="0">
+        <div class="final" id="fin">它不是在骗你。<br /><em>它是在补全。</em></div>
+        <div class="cap"><div class="en" style="font-size:26px">It isn't lying to you. It's completing.</div></div>
+      </div>
+
+      <!-- 10 · 定格 -->
+      <div class="clip scene" id="s10" data-start="65.5" data-duration="6.5" data-track-index="0">
+        <div class="final" id="fin2" style="font-size:82px">下一次它说得很确定，<br /><em>先想一件事——</em></div>
+        <div class="cap"><div class="cn" style="font-size:44px">它是在<em>回忆</em>，还是在<em>补全</em>？</div>
+          <div class="en">Is it recalling, or completing?</div></div>
+      </div>
+    </div>
+
+    <script>
+      const W = 1920, H = 1080;
+      let _s = 31415926;
+      const rnd = () => (_s = (_s * 1664525 + 1013904223) % 4294967296) / 4294967296;
+
+      /* 手绘线的呼吸感：噪声频率缓慢起伏 */
+      gsap.to("#rough feTurbulence", {
+        attr: { baseFrequency: 0.030 }, duration: 7, yoyo: true, repeat: -1, ease: "sine.inOut"
+      });
+      gsap.to("#roughBig feTurbulence", {
+        attr: { baseFrequency: 0.020 }, duration: 9, yoyo: true, repeat: -1, ease: "sine.inOut"
+      });
+      /* ── 星空 ── */
+      const cv = document.getElementById("stars");
+      const g = cv.getContext("2d");
+      const STARS = [];
+      for (let i = 0; i < 300; i++) {
+        STARS.push({ x: rnd() * W, y: rnd() * H, r: 0.4 + rnd() * 1.7,
+          a: 0.10 + rnd() * 0.5, ph: rnd() * 6.283, sp: 3 + rnd() * 10 });
+      }
+      const GLOW = [];
+      for (let i = 0; i < 26; i++) {
+        GLOW.push({ x: rnd() * W, y: rnd() * H, r: 26 + rnd() * 90,
+          h: rnd() > 0.5 ? 340 : 25, a: 0.05 + rnd() * 0.10 });
+      }
+      function drawStars(t) {
+        g.clearRect(0, 0, W, H);
+        const cx = W / 2, cy = H / 2;
+        const R = t * 0.0042;                 // 全片匀速慢转
+        const ca = Math.cos(R), sa = Math.sin(R);
+        const spin = (x, y) => {
+          const dx = x - cx, dy = y - cy;
+          return [cx + dx * ca - dy * sa, cy + dx * sa + dy * ca];
+        };
+        for (const c of GLOW) {
+          const [gx, gy] = spin(c.x, c.y);
+          const gr = g.createRadialGradient(gx, gy, 0, gx, gy, c.r);
+          gr.addColorStop(0, `hsla(${c.h}, 90%, 72%, ${c.a})`);
+          gr.addColorStop(1, "hsla(0,0%,0%,0)");
+          g.fillStyle = gr;
+          g.beginPath(); g.arc(gx, gy, c.r, 0, 6.283); g.fill();
+        }
+        for (const s of STARS) {
+          const y = ((s.y - t * s.sp) % H + H) % H;
+          const [px, py] = spin(s.x, y);
+          const tw = 0.6 + 0.4 * Math.sin(t * 1.6 + s.ph);
+          // 微光晕
+          g.fillStyle = `rgba(255,200,240,${(s.a * tw * 0.12).toFixed(3)})`;
+          g.beginPath(); g.arc(px, py, s.r * 4.5, 0, 6.283); g.fill();
+          g.fillStyle = `rgba(245,238,255,${(s.a * tw).toFixed(3)})`;
+          g.beginPath(); g.arc(px, py, s.r, 0, 6.283); g.fill();
+        }
+      }
+
+      /* ══════════════════════════════════════════════════
+         宇宙级神经元网络：三维盘 + 差速旋转 + 体积光
+      ══════════════════════════════════════════════════ */
+      const ncv = document.getElementById("net");
+      const ng = ncv.getContext("2d");
+
+      const NB = 15, NA = 48;
+      const MESH = [];
+      const DUST = [];
+
+      (function buildCosmos() {
+        for (let b = 0; b < NB; b++) {
+          const r = 90 + Math.pow(b / (NB - 1), 1.22) * 640;
+          for (let a = 0; a < NA; a++) {
+            const ang = (a / NA) * Math.PI * 2;
+            MESH.push({
+              b, a, r, ang,
+              h: (rnd() - 0.5) * (24 + b * 8),
+              hue: 44 - b * 24,
+              sz: 0.9 + rnd() * 1.7,
+              ph: rnd() * 6.283,
+              w: 30 / Math.pow(r, 0.55),
+            });
+          }
+        }
+        for (let i = 0; i < 560; i++) {
+          const r = 70 + Math.pow(rnd(), 0.55) * 700;
+          DUST.push({
+            r, ang: rnd() * 6.283,
+            h: (rnd() - 0.5) * (70 + r * 0.16),
+            hue: 44 - (r - 70) / 700 * 150,
+            sz: 0.5 + rnd() * 1.6,
+            ph: rnd() * 6.283,
+            w: 30 / Math.pow(r, 0.55),
+          });
+        }
+      })();
+
+      const TILT = 0.42, CT = Math.cos(TILT), ST = Math.sin(TILT);
+      const FOCAL = 1500, SCL = 1.55, CX = 960, CY = 498;
+
+      function proj(x, y, z) {
+        const sc = FOCAL / (FOCAL + z);
+        return { x: CX + x * sc * SCL, y: CY + y * sc * SCL, sc, z };
+      }
+      function proj1(r, ang, h) {
+        const px = Math.cos(ang) * r;
+        const pz = Math.sin(ang) * r;
+        const y2 = h * CT - pz * ST;
+        const z2 = h * ST + pz * CT;
+        return proj(px, y2, z2);
+      }
+
+      function drawCosmos(t, k) {
+        ng.clearRect(0, 0, W, H);
+        if (k <= 0.012) return;
+
+        ng.globalCompositeOperation = "lighter";
+
+        /* ── 核心体积光 ── */
+        const coreR = 300 + 26 * Math.sin(t * 0.8);
+        const cg = ng.createRadialGradient(CX, CY, 0, CX, CY, coreR);
+        cg.addColorStop(0, `rgba(255,244,222,${(0.55 * k).toFixed(3)})`);
+        cg.addColorStop(0.10, `rgba(255,196,150,${(0.30 * k).toFixed(3)})`);
+        cg.addColorStop(0.28, `rgba(226,110,190,${(0.16 * k).toFixed(3)})`);
+        cg.addColorStop(0.55, `rgba(120,90,230,${(0.09 * k).toFixed(3)})`);
+        cg.addColorStop(1, "rgba(40,40,120,0)");
+        ng.fillStyle = cg;
+        ng.beginPath(); ng.arc(CX, CY, coreR, 0, 6.283); ng.fill();
+
+        /* ── 网格节点投影 ── */
+        const P = new Array(MESH.length);
+        for (let i = 0; i < MESH.length; i++) {
+          const m = MESH[i];
+          const ang = m.ang + m.w * t;
+          P[i] = proj1(m.r, ang, m.h);
+          P[i].m = m;
+        }
+
+        /* ── 连线（同环相邻 + 相邻环） ── */
+        ng.lineWidth = 0.85;
+        for (let b = 0; b < NB; b++) {
+          for (let a = 0; a < NA; a++) {
+            const i0 = b * NA + a;
+            const i1 = b * NA + ((a + 1) % NA);
+            const A = P[i0], B = P[i1];
+            const depth = (A.sc + B.sc) * 0.5;
+            const al = 0.30 * k * Math.min(1, depth * 1.05);
+            if (al > 0.004) {
+              ng.strokeStyle = `hsla(${A.m.hue}, 92%, 68%, ${al.toFixed(4)})`;
+              ng.beginPath(); ng.moveTo(A.x, A.y); ng.lineTo(B.x, B.y); ng.stroke();
+            }
+            if (b < NB - 1) {
+              const C = P[(b + 1) * NA + a];
+              const depth2 = (A.sc + C.sc) * 0.5;
+              const al2 = 0.20 * k * Math.min(1, depth2 * 1.05);
+              if (al2 > 0.004) {
+                ng.strokeStyle = `hsla(${A.m.hue}, 92%, 66%, ${al2.toFixed(4)})`;
+                ng.beginPath(); ng.moveTo(A.x, A.y); ng.lineTo(C.x, C.y); ng.stroke();
+              }
+            }
+          }
+        }
+
+        /* ── 节点（带前冲拖尾） ── */
+        for (let i = 0; i < MESH.length; i++) {
+          const m = MESH[i], p = P[i];
+          if (p.x < -260 || p.x > W + 260 || p.y < -260 || p.y > H + 260) continue;
+          const pu = 0.62 + 0.38 * Math.sin(t * 2.4 + m.ph);
+          const a = Math.min(1, p.sc * 1.15) * k * pu * 0.95;
+          if (a < 0.01) continue;
+          // 拖尾
+          const q = proj1(m.r, m.ang + m.w * (t - 0.22), m.h);
+          const tail = 0.30 * a;
+          if (tail > 0.01) {
+            const lg = ng.createLinearGradient(q.x, q.y, p.x, p.y);
+            lg.addColorStop(0, "hsla(" + m.hue + ",95%,70%,0)");
+            lg.addColorStop(1, `hsla(${m.hue},95%,72%,${tail.toFixed(3)})`);
+            ng.strokeStyle = lg;
+            ng.lineWidth = 0.9 + p.sc * 0.5;
+            ng.beginPath(); ng.moveTo(q.x, q.y); ng.lineTo(p.x, p.y); ng.stroke();
+          }
+          // 芯
+          const rr = m.sz * (0.55 + p.sc * 0.85);
+          ng.fillStyle = `hsla(${m.hue}, 100%, 82%, ${a.toFixed(3)})`;
+          ng.beginPath(); ng.arc(p.x, p.y, rr, 0, 6.283); ng.fill();
+        }
+
+        /* ── 星尘 ── */
+        for (const d of DUST) {
+          const ang = d.ang + d.w * t;
+          const p = proj1(d.r, ang, d.h);
+          if (p.x < -200 || p.x > W + 200 || p.y < -200 || p.y > H + 200) continue;
+          const tw = 0.5 + 0.5 * Math.sin(t * 3.1 + d.ph);
+          const a = Math.min(1, p.sc * 1.2) * k * tw * 0.55;
+          if (a < 0.012) continue;
+          ng.fillStyle = `hsla(${d.hue}, 92%, 74%, ${a.toFixed(3)})`;
+          ng.beginPath(); ng.arc(p.x, p.y, d.sz * (0.5 + p.sc * 0.7), 0, 6.283); ng.fill();
+        }
+
+        ng.globalCompositeOperation = "source-over";
+      }
+
+      /* ── 收束场景：五条连接线上的流动光点 ── */
+      const HUB5 = [[960, 500], [490, 287], [1464, 318], [389, 698], [1531, 667], [960, 819]];
+      function drawHubLines(t, fade) {
+        if (fade <= 0.01) return;
+        ng.globalCompositeOperation = "lighter";
+        const core = HUB5[0];
+        for (let i = 1; i < 6; i++) {
+          const p = HUB5[i];
+          for (let k = 0; k < 3; k++) {
+            const q = ((t * 0.6 + k / 3 + i * 0.17) % 1);
+            const x = core[0] + (p[0] - core[0]) * q;
+            const y = core[1] + (p[1] - core[1]) * q;
+            const a = Math.sin(q * Math.PI) * fade;
+            ng.fillStyle = `rgba(255,225,250,${(0.95 * a).toFixed(3)})`;
+            ng.beginPath(); ng.arc(x, y, 3.6, 0, 6.283); ng.fill();
+          }
+          const pu = 0.5 + 0.5 * Math.sin(t * 2.6 + i);
+          ng.strokeStyle = `rgba(255,150,210,${(0.34 * pu * fade).toFixed(3)})`;
+          ng.lineWidth = 1.8;
+          ng.beginPath(); ng.arc(p[0], p[1], 20 + 14 * pu, 0, 6.283); ng.stroke();
+        }
+        const gr = ng.createRadialGradient(core[0], core[1], 0, core[0], core[1], 340);
+        gr.addColorStop(0, `rgba(255,252,240,${0.95 * fade})`);
+        gr.addColorStop(0.14, `rgba(255,200,235,${0.50 * fade})`);
+        gr.addColorStop(0.42, `rgba(200,120,255,${0.15 * fade})`);
+        gr.addColorStop(1, "rgba(140,60,200,0)");
+        ng.fillStyle = gr;
+        ng.beginPath(); ng.arc(core[0], core[1], 340, 0, 6.283); ng.fill();
+        ng.globalCompositeOperation = "source-over";
+      }
+
+      /* ── 强度曲线：开场强、中间弱、收束最强、结尾回落 ── */
+      function cosmosK(t) {
+        if (t < 1.4) return 0.95 * (t / 1.4);
+        if (t < 5.4) return 0.95;
+        if (t < 7.2) return 0.95 - 0.60 * ((t - 5.4) / 1.8);
+        if (t < 50.4) return 0.17;
+        if (t < 52.0) return 0.17 + 0.78 * ((t - 50.4) / 1.6);
+        if (t < 58.4) return 0.95;
+        if (t < 62.0) return 0.95 - 0.55 * ((t - 58.4) / 3.6);
+        return 0.40;
+      }
+
+      function drawNetwork(t) {
+        const k = cosmosK(t);
+        drawCosmos(t, k);
+        if (t > 51.1 && t < 59.6) {
+          const fade = t > 58.4 ? Math.max(0, (59.6 - t) / 1.2) : 1;
+          drawHubLines(t, fade);
+        }
+      }
+
+      /* ── 概率树 ── */
+      (function buildTree() {
+        const NS = "http://www.w3.org/2000/svg";
+        const wrap = document.getElementById("treeG");
+        const ox = 60, oy = 360;
+        const branches = [];
+        for (let i = 0; i < 6; i++) {
+          const ex = ox + 460, ey = 360 + (i - 2.5) * 112;
+          const p = document.createElementNS(NS, "path");
+          p.setAttribute("d", `M${ox} ${oy} C ${ox + 220} ${oy}, ${ex - 180} ${ey}, ${ex} ${ey}`);
+          p.setAttribute("class", "ln");
+          p.setAttribute("stroke-dasharray", "600");
+          p.setAttribute("stroke-dashoffset", "600");
+          const p2 = p.cloneNode();
+          p2.removeAttribute("id");
+          p2.setAttribute("transform", "translate(2.2,1.6)");
+          p2.setAttribute("opacity", "0.32");
+          p2.setAttribute("stroke-width", "1.4");
+          p2.setAttribute("stroke-dasharray", "600");
+          p2.setAttribute("stroke-dashoffset", "600");
+          p2.id = "br2x" + i;
+          wrap.appendChild(p2);
+          p.id = "br" + i;
+          wrap.appendChild(p);
+          const c = document.createElementNS(NS, "circle");
+          c.setAttribute("cx", ex); c.setAttribute("cy", ey); c.setAttribute("r", 8);
+          c.setAttribute("class", "nd"); c.id = "bn" + i;
+          wrap.appendChild(c);
+          const tx = document.createElementNS(NS, "text");
+          tx.setAttribute("x", ex); tx.setAttribute("y", ey - 24);
+          tx.setAttribute("text-anchor", "middle");
+          tx.setAttribute("class", "lbl");
+          tx.setAttribute("font-size", "30");
+          tx.textContent = ["它", "是", "因为", "我们", "这段", "也许"][i];
+          tx.id = "bt" + i;
+          wrap.appendChild(tx);
+        }
+        // 选中分支往下继续
+        for (let k = 0; k < 3; k++) {
+          const sy = 360 + (2 - 2.5) * 112;
+          const p = document.createElementNS(NS, "path");
+          p.setAttribute("d", `M520 ${sy} C 600 ${sy}, 650 ${sy + k * 40 - 40}, 720 ${sy + k * 40 - 40}`);
+          p.setAttribute("class", "ln");
+          p.setAttribute("stroke-dasharray", "400");
+          p.setAttribute("stroke-dashoffset", "400");
+          p.id = "sub" + k;
+          wrap.appendChild(p);
+        }
+        const o = document.createElementNS(NS, "circle");
+        o.setAttribute("cx", ox); o.setAttribute("cy", oy); o.setAttribute("r", 12);
+        o.setAttribute("class", "nd"); o.id = "origin";
+        wrap.appendChild(o);
+      })();
+
+      /* ── 假文字行 ── */
+      (function buildLines() {
+        const box = document.getElementById("fakeLines");
+        const widths = [92, 100, 74, 96, 88, 60];
+        widths.forEach((w, i) => {
+          const d = document.createElement("div");
+          d.className = "line"; d.id = "fl" + i;
+          d.style.width = w + "%";
+          d.style.opacity = 0;
+          box.appendChild(d);
+        });
+      })();
+
+      /* ── 时间轴 ── */
+      const tl = gsap.timeline({ paused: true });
+      const clock = { t: 0 };
+      tl.to(clock, { t: 72, duration: 72, ease: "none", onUpdate: () => { drawStars(clock.t); drawNetwork(clock.t); } }, 0);
+      drawStars(0);
+      drawNetwork(0);
+
+      /* 1 · 钩子 */
+      /* 开场：不砸不闪，网络自己在转，标题缓缓浮上来 */
+      tl.fromTo("#h1", { opacity: 0, y: 22, filter: "blur(9px)" },
+        { opacity: 1, y: 0, filter: "blur(0px)", duration: 1.5, ease: "power2.out" }, 0.45);
+      tl.fromTo("#c1", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.9, ease: "power2.out" }, 1.7);
+      tl.to("#h1", { scale: 1.025, duration: 2.6, ease: "none" }, 1.9);
+      tl.to("#s1", { opacity: 0, duration: 0.3 }, 2.9);
+
+      /* 2 · 过渡 */
+      tl.fromTo("#s2 .big", { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, 3.35);
+      tl.fromTo("#s2 .cap", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 4.1);
+      tl.to("#s2", { opacity: 0, duration: 0.3 }, 6.3);
+
+      /* 3 · 原因一：概率树 */
+      tl.fromTo("#t3", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 6.7);
+      tl.fromTo("#b3", { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.6 }, 6.75);
+      for (let i = 0; i < 6; i++) {
+        tl.to("#br" + i, { strokeDashoffset: 0, duration: 0.5, ease: "power2.out" }, 7.6 + i * 0.14);
+        tl.to("#br2x" + i, { strokeDashoffset: 0, duration: 0.5, ease: "power2.out" }, 7.66 + i * 0.14);
+        tl.fromTo("#bn" + i, { opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 7.75 + i * 0.14);
+        tl.fromTo("#bt" + i, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 7.85 + i * 0.14);
+      }
+      // 选中第三条
+      tl.to("#br2", { stroke: "#ff8fb0", strokeWidth: 3, duration: 0.3 }, 9.9);
+      tl.to("#bn2", { fill: "#ff8fb0", duration: 0.3 }, 9.9);
+      tl.to("#bt2", { fill: "#ff8fb0", duration: 0.3 }, 9.9);
+      for (let k = 0; k < 3; k++) tl.to("#sub" + k, { strokeDashoffset: 0, duration: 0.4, ease: "power2.out" }, 10.4 + k * 0.18);
+      tl.to("#origin", { fill: "#ffd08a", duration: 0.3 }, 6.9);
+      tl.fromTo("#c3", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 12.0);
+      tl.to("#s3", { opacity: 0, duration: 0.3 }, 15.3);
+
+      /* 4 · 原因二：两根条 */
+      tl.fromTo("#s4 .tag", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 15.7);
+      tl.fromTo("#s4 .big", { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.6 }, 15.75);
+      tl.to("#v1", { innerText: 99, duration: 1.3, snap: { innerText: 1 }, ease: "power2.out" }, 16.6);
+      tl.fromTo("#f1", { scaleX: 0 }, { scaleX: 0.99, duration: 1.3, ease: "power2.out" }, 16.6);
+      tl.to("#v2", { innerText: 62, duration: 2.2, snap: { innerText: 1 }, ease: "power2.out" }, 18.2);
+      tl.fromTo("#f2", { scaleX: 0 }, { scaleX: 0.62, duration: 2.2, ease: "power2.out" }, 18.2);
+      tl.fromTo("#s4 .cap", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 20.8);
+      tl.to("#s4 .cap .cn", { color: "#ffd08a", duration: 0.4 }, 22.2);
+      tl.to("#s4", { opacity: 0, duration: 0.3 }, 24.3);
+
+      /* 5 · 原因三：时间轴 */
+      tl.fromTo("#s5 .tag", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 24.7);
+      tl.fromTo("#s5 .big", { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.6 }, 24.75);
+      tl.to("#tl5", { strokeDashoffset: 0, duration: 1.3, ease: "power2.out" }, 25.6);
+      tl.to("#ticks5", { opacity: 1, duration: 0.4 }, 26.2);
+      tl.to("#tlabs5", { opacity: 1, duration: 0.4 }, 26.5);
+      tl.fromTo("#tlend5", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 27.3);
+      tl.to("#tlend5", { opacity: 0.35, duration: 0.28, yoyo: true, repeat: 5, ease: "none" }, 27.7);
+      tl.fromTo("#brk5", { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.5 }, 28.4);
+      tl.fromTo("#cutlab", { fill: "rgba(240,230,255,0.62)" }, { fill: "#ff8fb0", duration: 0.4 }, 28.4);
+      tl.fromTo("#c5", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 30.0);
+      tl.to("#s5", { opacity: 0, duration: 0.3 }, 33.3);
+
+      /* 6 · 原因四：必须回答 */
+      tl.fromTo("#s6 .tag", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 33.7);
+      tl.fromTo("#s6 .big", { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.6 }, 33.75);
+      tl.fromTo(".inbox", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6 }, 34.4);
+      tl.fromTo(".need", { opacity: 0, scale: 1.6 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)" }, 35.0);
+      for (let i = 0; i < 6; i++) tl.to("#fl" + i, { opacity: 1, duration: 0.28 }, 35.6 + i * 0.34);
+      tl.to(".inbox", { borderColor: "#ff8fb0", duration: 0.4 }, 37.8);
+      tl.fromTo("#s6 .cap", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 38.6);
+      tl.to("#s6", { opacity: 0, duration: 0.3 }, 42.3);
+
+      /* 7 · 原因五：没有开关 */
+      tl.fromTo("#s7 .tag", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 42.7);
+      tl.fromTo("#s7 .big", { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.6 }, 42.75);
+      tl.fromTo("#pRec", { strokeDashoffset: 900, strokeDasharray: 900 }, { strokeDashoffset: 0, duration: 0.9, ease: "power2.out" }, 43.6);
+      tl.fromTo("#pInv", { strokeDashoffset: 900, strokeDasharray: 900 }, { strokeDashoffset: 0, duration: 0.9, ease: "power2.out" }, 44.1);
+      tl.fromTo("#gate", { opacity: 0, scale: 0.4, transformOrigin: "560px 360px" },
+        { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(1.8)" }, 45.0);
+      tl.fromTo("#s7 .cap", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 46.2);
+      tl.to("#s7", { opacity: 0, duration: 0.3 }, 51.3);
+
+      /* 8 · 收束 */
+      tl.fromTo("#hub", { opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, duration: 0.8, ease: "back.out(1.8)" }, 51.7);
+      tl.to(".core-ln", { strokeDashoffset: 0, duration: 0.6, stagger: 0.16, ease: "power2.out" }, 52.4);
+      tl.fromTo("#s8 .sat", { opacity: 0, scale: 0.7, y: 14 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.6, stagger: 0.22, ease: "back.out(1.6)" }, 52.5);
+      tl.fromTo("#s8 .cap", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 54.6);
+      tl.to("#s8", { opacity: 0, duration: 0.3 }, 58.7);
+
+      /* 9 · 金句 */
+      tl.fromTo("#fin", { opacity: 0, scale: 0.94, filter: "blur(16px)" },
+        { opacity: 1, scale: 1, filter: "blur(0px)", duration: 1.0, ease: "expo.out" }, 59.1);
+      tl.fromTo("#s9 .cap", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 60.4);
+      tl.to("#s9", { opacity: 0, duration: 0.35 }, 65.2);
+
+      /* 10 · 定格 */
+      tl.fromTo("#fin2", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" }, 65.6);
+      tl.fromTo("#s10 .cap", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 66.6);
+      tl.to("#s10 .cap .cn em", { color: "#ffd08a", duration: 0.5 }, 67.4);
+      tl.to("#fin2", { scale: 1.02, duration: 4, ease: "none" }, 67.0);
+
+      /* HUD 进度点 */
+      const dots = document.querySelectorAll("#dots i");
+      const setDot = (n) => dots.forEach((d, i) => d.classList.toggle("on", i <= n));
+      tl.call(() => setDot(-1), null, 0);
+      tl.call(() => setDot(0), null, 6.7);
+      tl.call(() => setDot(1), null, 15.7);
+      tl.call(() => setDot(2), null, 24.7);
+      tl.call(() => setDot(3), null, 33.7);
+      tl.call(() => setDot(4), null, 42.7);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

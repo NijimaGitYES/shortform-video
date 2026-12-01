@@ -1,0 +1,41 @@
+name: 新踩的坑
+description: 补充一个 references/authoring.md 里还没有的翻车经验
+title: "[pitfall] "
+labels: ["pitfall"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这个仓库最看重的是**新的翻车经验**。
+        只要你能说清「现象 → 原因 → 改法」，就是好贡献。
+
+  - type: input
+    id: symptom
+    attributes:
+      label: 现象
+      description: 一句话说清你看到了什么
+      placeholder: 渲染出来的第二行文字总是被裁掉一半
+    validations:
+      required: true
+
+  - type: textarea
+    id: cause
+    attributes:
+      label: 原因
+      description: 你排查出来为什么会这样。猜的也写上「推测」
+    validations:
+      required: true
+
+  - type: textarea
+    id: fix
+    attributes:
+      label: 改法
+      description: 最小改动的正确做法
+      render: html
+
+  - type: textarea
+    id: verify
+    attributes:
+      label: 怎么确认修好了
+      description: 一句可执行的验证方式
+      placeholder: 跑 selfcheck，那一项变成 PASS
