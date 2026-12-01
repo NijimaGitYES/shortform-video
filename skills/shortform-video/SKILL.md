@@ -1,4 +1,4 @@
----
+﻿---
 name: shortform-video
 description: 把一个热点做成 60–90 秒的知识类短视频：选题、写稿、分镜、用 HTML/GSAP/Canvas 逐帧写出来、渲成 MP4、按验收清单复核、出发布文案。用于「做一条短视频」「把这条新闻做成视频」「复刻这个风格的片子」。含六道质量门、动效判据、确定性渲染规约和常见翻车点。不用于长视频、口播剪辑、实拍素材剪辑。
 metadata:
@@ -76,6 +76,59 @@ metadata:
 实测一条 62 万赞的片子：18 秒内包络没有一处静音（BGM 全程铺底），能量峰值每 3 秒一次且**与镜头切换不对齐**——那是音乐律动，不是音效。
 
 **全片音效 2–4 个，只在"结论落地"的时刻。** 画面自己在动的时候，不需要声音来提示"这里变了"。
+
+---
+
+## 拿不准的时候：去看同类高赞片
+
+**判断力不够的时候，不要硬憋。** 去找同类型里已经跑赢的片子，量它的结构。
+
+### 什么时候触发
+
+任何一步卡住都算：
+
+- 某一镜不知道该怎么动
+- 排版怎么摆都不顺
+- 开头 3 秒设计不出来
+- 节奏读起来平，说不上哪里不对
+- 不知道该用哪种可视化
+
+**具体做法**：打开抖音（或 B 站），搜同类型关键词，只看**高赞**的，抽帧看结构。
+
+### 搜什么
+
+| 卡在哪 | 搜什么 |
+|---|---|
+| 整体风格 | `vibe知识大赏`、`知识科普`、`数据可视化` |
+| 题材 | 具体主题词，比如 `AI 算力`、`能源` |
+| 某类画面 | `科技感 动效`、`信息图 动画` |
+| 开场 | `前3秒`、`黄金三秒` |
+
+### 只看 20 万赞以上的
+
+低于这个数，学到的可能是运气。**一次最多看 3 条**——看多了会变成抄，而且浪费时间。
+
+### 看什么（四件事，只记这四个）
+
+1. **结构**：它是"先给结论"还是"先给数字"？几个转折？
+2. **单镜时长**：抽帧量一下，平均几秒一换
+3. **开场 3 秒**：第 0 帧是什么？几秒内换了几个画面？
+4. **动效手法**：它用什么动效在解释哪句话
+
+### 怎么记
+
+写进分镜表的「参考记录」列，格式：
+
+| 看了哪条 | 点赞 | 平均单镜 | 学到的手法 | 用在了第几镜 |
+|---|---|---|---|---|
+
+**没写清楚"学到什么、用在哪一镜"的，等于没看。**
+
+### 三条纪律
+
+- **学结构，不搬内容**——搬内容会撞车，学结构不会
+- **只解决具体问题**——想到「去看看有什么新手法」的时候，先问自己卡在哪
+- **看完立刻用**——记完不用，等于没看
 
 ---
 
@@ -160,11 +213,11 @@ cp -r templates/starter ./my-video
 
 # 4. 边写边看
 node scripts/selfcheck.mjs index.html     # 静态自检，秒出结果
-node $CLI lint
-node $CLI snapshot --at 1.5,5,12,20      # 出一张联系表，肉眼过
+node scripts/hf.mjs lint
+node scripts/hf.mjs snapshot --at 1.5,5,12,20   # 出一张联系表，肉眼过
 
 # 5. 渲
-node $CLI render --quality looks -o out.mp4
+node scripts/hf.mjs render --quality looks -o out.mp4
 
 # 6. 体检
 node scripts/probe.mjs out.mp4
@@ -173,7 +226,10 @@ node scripts/probe.mjs out.mp4
 node scripts/contact-sheet.mjs out.mp4 ./review
 ```
 
-`$CLI` = `node <path-to>/hyperframes/scripts/plugin-cli.mjs`
+`$CLI` 有两种写法：
+
+- **推荐**：`node scripts/hf.mjs` —— 直连本地已装的 HyperFrames，**不联网，不会卡**
+- 备选：`node <path-to>/hyperframes/scripts/plugin-cli.mjs` —— 内部走 `npx`，npm 不可达时会永久挂起（详见 README 的「卡住了怎么办」）
 
 ---
 
@@ -198,7 +254,7 @@ node scripts/contact-sheet.mjs out.mp4 ./review
 - `references/authoring.md` —— HTML/GSAP/Canvas 工程规约与坑
 - `references/verification.md` —— 验收清单（含技术校验命令）
 - `templates/` —— 可跑的最小工程、分镜表、发布文案模板
-- `scripts/` —— 抽帧、体检、参考片声音分析
+- `scripts/` —— 静态自检、渲染器直连、抽帧、体检、参考片声音分析
 - `examples/01-hallucination/` —— 一条 72 秒完整案例
 
 ---
@@ -208,4 +264,5 @@ node scripts/contact-sheet.mjs out.mp4 ./review
 **先破 2 秒跳出率，再谈审美。**
 
 内容做对只解决一半，另一半是平台分发——所以每条片子发出去都要回看三个数：2 秒跳出、5 秒完播、平均播放。别被点赞带偏。
+
 
